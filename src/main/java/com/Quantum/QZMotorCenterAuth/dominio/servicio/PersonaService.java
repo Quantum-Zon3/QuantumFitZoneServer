@@ -1,5 +1,7 @@
 package com.Quantum.QZMotorCenterAuth.dominio.servicio;
 
+import com.Quantum.QZMotorCenterAuth.dominio.excepcion.RecursoDuplicadoException;
+import com.Quantum.QZMotorCenterAuth.dominio.excepcion.RecursoNoEncontradoException;
 import com.Quantum.QZMotorCenterAuth.persistnecia.dao.PersonaDAO;
 import com.Quantum.QZMotorCenterAuth.persistnecia.dto.PersonaDto;
 import lombok.extern.slf4j.Slf4j;
@@ -25,7 +27,7 @@ public class PersonaService {
         log.info("Creando nueva persona con correo: {}", dto.getCorreo());
 
         if (personaDAO.findById(dto.getCorreo()).isPresent()) {
-            throw new IllegalArgumentException("Ya existe una persona con el correo: " + dto.getCorreo());
+            throw new RecursoDuplicadoException("Ya existe una persona registrada con el correo: " + dto.getCorreo());
         }
 
         validarPersona(dto);
@@ -38,14 +40,14 @@ public class PersonaService {
     public PersonaDto findById(String correo) {
         log.info("Buscando persona por correo: {}", correo);
         return personaDAO.findById(correo)
-                .orElseThrow(() -> new RuntimeException("Persona no encontrada con correo: " + correo));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Persona no encontrada con correo: " + correo));
     }
 
     @Transactional(readOnly = true)
     public PersonaDto loguear(String correo, String password) {
         log.info("Intentando login para: {}", correo);
         PersonaDto persona = personaDAO.findById(correo)
-                .orElseThrow(() -> new IllegalStateException("No existe una persona con el correo: " + correo));
+                .orElseThrow(() -> new IllegalStateException("No existe una persona registrada con el correo: " + correo));
 
         if (!persona.getPassword().equals(password)) {
             throw new IllegalStateException("Contraseña incorrecta");
@@ -61,10 +63,11 @@ public class PersonaService {
 
     public void deletePersona(String correo) {
         log.info("Eliminando persona: {}", correo);
+        // Validamos si existe
         findById(correo);
         boolean deleted = personaDAO.delete(correo);
         if (!deleted) {
-            throw new RuntimeException("Error al eliminar persona con correo: " + correo);
+            throw new RuntimeException("Error inesperado al eliminar la persona con correo: " + correo);
         }
         log.info("Persona eliminada exitosamente: {}", correo);
     }
@@ -73,11 +76,11 @@ public class PersonaService {
         log.info("Actualizando persona: {}", correo);
 
         if (!personaDAO.findById(correo).isPresent()) {
-            throw new RuntimeException("Persona no encontrada con correo: " + correo);
+            throw new RecursoNoEncontradoException("Persona no encontrada con correo: " + correo);
         }
 
         PersonaDto updated = personaDAO.update(correo, updateDTO)
-                .orElseThrow(() -> new RuntimeException("Error al actualizar persona"));
+                .orElseThrow(() -> new RuntimeException("Error inesperado al actualizar la persona"));
 
         log.info("Persona actualizada exitosamente: {}", correo);
         return updated;
@@ -85,10 +88,10 @@ public class PersonaService {
 
     private void validarPersona(PersonaDto dto) {
         if (dto.getCorreo() == null || dto.getCorreo().trim().isEmpty()) {
-            throw new IllegalArgumentException("El correo es obligatorio");
+            throw new IllegalArgumentException("El correo electronico es obligatorio");
         }
         if (!dto.getCorreo().contains("@")) {
-            throw new IllegalArgumentException("El formato del correo no es válido");
+            throw new IllegalArgumentException("El formato del correo electronico no es valido");
         }
         if (dto.getPassword() == null || dto.getPassword().trim().isEmpty()) {
             throw new IllegalArgumentException("La contraseña es obligatoria");

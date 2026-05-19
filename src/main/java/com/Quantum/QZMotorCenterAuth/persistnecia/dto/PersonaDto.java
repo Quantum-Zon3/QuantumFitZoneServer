@@ -35,6 +35,9 @@ public class PersonaDto {
     @Schema(description = "Estado activo/inactivo", example = "true")
     private Boolean estado;
 
+    @Schema(description = "URI de la imagen de perfil", example = "perfil.jpg")
+    private String fotoPerfilUri;
+
     @Schema(description = "Resultado del cálculo IMC", example = "Normal")
     private String resultado;
 }

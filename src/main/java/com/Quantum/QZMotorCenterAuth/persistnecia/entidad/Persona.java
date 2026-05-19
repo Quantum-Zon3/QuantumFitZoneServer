@@ -37,6 +37,9 @@ public class Persona {
     @Column(name = "estado")
     private Boolean estado = true;
 
+    @Column(name = "fotoPerfilUri")
+    private String fotoPerfilUri;
+
     @Column(name = "resultado", length = 255)
     private String resultado;
 }
